@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>AIGC版权溯源系统</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background: #121212;
+            color: #fff;
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #1e1e1e;
+            padding: 45px;
+            border-radius: 16px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 {
+            margin-bottom: 35px;
+            color: #4fc3f7;
+            font-size: 26px;
+        }
+
+        .btn {
+            padding: 18px 32px;
+            margin: 12px;
+            font-size: 17px;
+            cursor: pointer;
+            background: linear-gradient(90deg, #42a5f5, #1e88e5);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            transition: 0.3s;
+            min-width: 200px;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            transform: scale(1.04);
+            opacity: 0.9;
+        }
+
+        .btn-ipfs {
+            background: linear-gradient(90deg, #66bb6a, #2e7d32);
+        }
+
+        .btn-webase {
+            background: linear-gradient(90deg, #ab47bc, #7b1fa2);
+        }
+
+        .msg-box {
+            margin-top: 35px;
+            padding: 25px;
+            background: #2a2a2a;
+            border-radius: 12px;
+            text-align: left;
+            line-height: 1.9;
+            font-size: 15px;
+            min-height: 200px;
+            border: 1px solid #444;
+        }
+
+        .path {
+            color: #a5d6ff;
+            font-weight: bold;
+            word-break: break-all;
+        }
+
+        .success {
+            color: #81c784;
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+        .tips {
+            color: #aaa;
+            font-size: 14px;
+            margin-top: 8px;
+        }
+
+        .part {
+            color: #ffb74d;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>✅ AIGC 版权溯源与数字水印系统</h1>
+
+        <button class="btn" onclick="embed()">🔐 嵌入水印</button>
+        <button class="btn" onclick="extract()">🔍 提取水印</button>
+        <button class="btn btn-ipfs" onclick="ipfs()">📤 上传IPFS分布式存储</button>
+        <!-- 新增WeBase一键打开按钮，紫色渐变区分 -->
+        <button class="btn btn-webase" onclick="openWeBase()">⛓️ 打开WeBase平台</button>
+
+        <div class="msg-box" id="msg">
+            欢迎使用 AIGC 版权溯源系统<br>
+            点击按钮即可执行操作
+        </div>
+
+        <div class="tips">
+            📌 原始图：original_images&nbsp;&nbsp;|&nbsp;&nbsp;
+            📌 水印图：watermarked_images&nbsp;&nbsp;|&nbsp;&nbsp;
+            📌 溯源记录：watermark_records
+        </div>
+    </div>
+
+    <script>
+        async function getAccount() {
+            let res = await fetch('/get_account');
+            let data = await res.json();
+            return data.account;
+        }
+
+        async function embed() {
+            document.getElementById("msg").innerHTML = "⏳ 正在嵌入水印，请稍候...";
+            let res = await fetch('/embed');
+            let data = await res.json();
+            let account = await getAccount();
+
+            if (data.status === "success") {
+                document.getElementById("msg").innerHTML = `
+                    <div class="success">✅ 水印嵌入成功！</div><br>
+                    📂 原始图片：<span class="path">original_images/</span><br>
+                    📂 输出图片：<span class="path">watermarked_images/</span><br>
+                    📄 溯源JSON：<span class="path">watermark_records/</span><br>
+                    👤 归属账号：${account}
+                `;
+            } else {
+                document.getElementById("msg").innerHTML = "❌ 失败：" + data.msg;
+            }
+        }
+
+        async function extract() {
+            document.getElementById("msg").innerHTML = "⏳ 正在提取水印信息...";
+            let res = await fetch('/extract');
+            let data = await res.json();
+            let account = await getAccount();
+
+            if (data.status === "success") {
+                document.getElementById("msg").innerHTML = `
+                    <div class="success">✅ 水印提取完成！</div><br>
+                    📂 来源图片：<span class="path">watermarked_images/</span><br>
+                    📄 结果保存：<span class="path">extracted_results/</span><br>
+                    👤 归属账号：${account}<br>
+                    ✅ 已提取：账号、时间戳、溯源信息
+                `;
+            } else {
+                document.getElementById("msg").innerHTML = "❌ 失败：" + data.msg;
+            }
+        }
+
+        async function ipfs() {
+            if (!confirm("上传前请确保已启动 IPFS 节点！\n请先运行：ipfs daemon\n确定要继续上传吗？")) {
+                return;
+            }
+            document.getElementById("msg").innerHTML = "⏳ 正在连接 IPFS 节点...\n正在运行 ipfs_upload.py 上传...";
+            let res = await fetch('/ipfs');
+            let data = await res.json();
+
+            if (data.status === "success") {
+                let html = `<div class="success">✅ IPFS 批量上传完成（全部3类CID）</div><br>`;
+
+                html += `<div class="part">📄 原始图片 CID</div>`;
+                for (let f in data.originals) {
+                    html += `${f}<br><span class="path">${data.originals[f]}</span><br>`;
+                }
+
+                html += `<div class="part">📄 水印图片 CID</div>`;
+                for (let f in data.images) {
+                    html += `${f}<br><span class="path">${data.images[f]}</span><br>`;
+                }
+
+                html += `<div class="part">📄 溯源JSON CID</div>`;
+                for (let f in data.records) {
+                    html += `${f}<br><span class="path">${data.records[f]}</span><br>`;
+                }
+
+                html += `<br>✅ 全部文件已真实上传IPFS`;
+                document.getElementById("msg").innerHTML = html;
+            } else {
+                document.getElementById("msg").innerHTML = "❌ 上传失败！请检查是否已启动 ipfs daemon！";
+            }
+        }
+
+        function openWeBase() {
+            const a = document.createElement('a');
+            a.href = 'https://pretympanic-chaliced-lelia.ngrok-free.dev';//每次内网穿透不固定，请替换为当前WeBase平台地址
+            a.target = '_blank';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            document.getElementById("msg").innerHTML = "✅ 正在为你打开WeBase平台！<br>新标签页已弹出，可自行登录进行链上操作～";
+        }
+    </script>
+</body>
+
+</html>
